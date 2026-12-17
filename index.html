@@ -10,267 +10,248 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
   body {
-    margin: 0; overflow: hidden; background: #04141a; color: #eafff6;
+    margin: 0; overflow: hidden; background: #000; color: #fff;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    text-shadow: 0 1px 6px rgba(0,0,0,.85), 0 0 18px rgba(0,0,0,.55);
   }
   button, input { font: inherit; }
   button { min-height: 44px; cursor: pointer; }
-
-  /* Cámara / fondo */
   #cam {
     position: fixed; inset: 0; width: 100%; height: 100%;
     object-fit: cover; background:
-      radial-gradient(120% 70% at 50% 0%, #14586b 0%, #0a2e3d 45%, #04141a 100%);
+      radial-gradient(120% 70% at 50% 0%, #2a3438 0%, #10161a 55%, #000 100%);
   }
-  #grid {
-    position: fixed; inset: 0; pointer-events: none; opacity: .35;
-    background:
-      linear-gradient(rgba(94,234,212,.14) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(94,234,212,.14) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: radial-gradient(80% 70% at 50% 45%, #000 30%, transparent 100%);
-    -webkit-mask-image: radial-gradient(80% 70% at 50% 45%, #000 30%, transparent 100%);
-  }
-  #vignette {
+  #shade {
     position: fixed; inset: 0; pointer-events: none;
-    box-shadow: inset 0 0 140px rgba(0,0,0,.75);
+    background: linear-gradient(to top, rgba(0,0,0,.55), transparent 42%);
   }
-
-  .hud {
+  /* HUD del casco: racimo flotante centrado, abajo del centro, sin tarjetas */
+  #hud {
     position: fixed; left: 50%; transform: translateX(-50%);
-    width: min(94vw, 560px); z-index: 3;
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 118px);
+    width: min(94vw, 430px); z-index: 3; pointer-events: none;
+    display: grid; grid-template-columns: 1fr auto 1fr;
+    align-items: end; column-gap: 6px;
+    opacity: 0; transition: opacity .45s ease;
   }
-  .panel {
-    background: rgba(4, 26, 32, .78);
-    border: 1px solid rgba(94, 234, 212, .35);
-    border-radius: 20px;
-    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 12px 40px rgba(0,0,0,.45);
-  }
-
-  /* Arriba: ruta */
-  #topHud { top: max(10px, env(safe-area-inset-top, 0px)); }
-  #routePanel { padding: 12px 14px; }
-  .route-row { display: flex; align-items: center; gap: 14px; }
-  #arrowWrap {
-    flex: 0 0 auto; width: 64px; height: 64px; border-radius: 50%;
-    border: 1.5px solid rgba(163, 230, 53, .55);
-    background: rgba(163, 230, 53, .10);
+  body.on #hud { opacity: 1; }
+  .arc { position: absolute; top: 6%; height: 88%; width: 34px; overflow: visible; }
+  .arc path { fill: none; stroke: rgba(125,211,252,.85); stroke-width: 2.5; stroke-linecap: round; }
+  #arcL { left: -4px; }
+  #arcR { right: -4px; transform: scaleX(-1); }
+  #leftBlock { text-align: center; justify-self: center; }
+  #compass {
+    width: 56px; height: 56px; margin: 0 auto 2px; border-radius: 50%;
+    border: 5px solid #e11d2e; background: rgba(255,255,255,.92);
+    color: #111; text-shadow: none; position: relative;
     display: grid; place-items: center;
+    font-size: 20px; font-weight: 800; line-height: 1;
+    box-shadow: 0 2px 14px rgba(0,0,0,.5);
   }
-  #arrow { width: 36px; height: 36px; transition: transform .25s ease-out; will-change: transform; }
-  #nextDist {
-    font-family: ui-monospace, "SF Mono", Menlo, monospace;
-    font-size: 30px; font-weight: 700; line-height: 1; color: #bef264;
+  #compassNeedle {
+    position: absolute; top: 2px; left: 50%; margin-left: -5px;
+    width: 0; height: 0; border-left: 5px solid transparent;
+    border-right: 5px solid transparent; border-bottom: 9px solid #e11d2e;
+    transform-origin: 5px 26px; transition: transform .25s ease-out;
   }
-  #nextText { font-size: 16px; font-weight: 600; margin-top: 4px; line-height: 1.25; }
-  #routeMeta { font-size: 13px; color: #a7d8cf; margin-top: 2px; line-height: 1.3; }
-  #stopBtn {
-    margin-left: auto; align-self: flex-start; flex: 0 0 auto;
-    min-height: 36px; padding: 6px 12px; border-radius: 999px;
-    background: transparent; color: #a7d8cf;
-    border: 1px solid rgba(167,216,207,.4); font-size: 13px; display: none;
+  #speedVal { font-size: 66px; font-weight: 800; line-height: .95; letter-spacing: -.02em; }
+  #speedUnit { font-size: 17px; font-weight: 700; color: #bae6fd; margin-top: -2px; }
+  #measure { font-size: 12.5px; color: rgba(255,255,255,.85); margin-top: 5px; font-weight: 600; }
+  #centerBlock { text-align: center; }
+  #chev { width: 44px; height: 30px; margin: 0 auto; display: block;
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,.7)); }
+  #turnRow { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  #turnArrow { width: 62px; height: 84px; overflow: visible;
+    filter: drop-shadow(0 2px 8px rgba(0,0,0,.75)); }
+  #turnArrow path { fill: none; stroke: #f5c518; stroke-width: 13;
+    stroke-linecap: round; stroke-linejoin: round; }
+  #nextDist { font-size: 40px; font-weight: 800; line-height: 1; text-align: left; }
+  #nextUnit { font-size: 16px; font-weight: 700; color: #bae6fd; text-align: left; }
+  #clock { font-size: 25px; font-weight: 700; color: #bae6fd; margin-top: 4px; line-height: 1; }
+  #nextText {
+    grid-column: 1 / -1; text-align: center; margin-top: 10px;
+    font-size: 17px; font-weight: 700; line-height: 1.25; padding: 0 14px;
   }
-  #destForm { display: flex; gap: 8px; margin-top: 12px; }
+  #routeMeta {
+    grid-column: 1 / -1; text-align: center; margin-top: 2px;
+    font-size: 13.5px; color: rgba(255,255,255,.88); font-weight: 600; padding: 0 14px;
+  }
+  #rightBlock { text-align: center; justify-self: center; padding-bottom: 26px; }
+  #remainTime { font-size: 26px; font-weight: 800; line-height: 1.05; }
+  #remainTime small, #remainDist small {
+    display: block; font-size: 13px; font-weight: 700; color: #bae6fd;
+  }
+  #remainDist { font-size: 26px; font-weight: 800; line-height: 1.05; margin-top: 8px; }
+  #status {
+    position: fixed; left: 50%; transform: translateX(-50%); z-index: 4;
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 336px);
+    width: min(92vw, 430px); text-align: center;
+    font-size: 14.5px; font-weight: 700; color: #fde68a; line-height: 1.35;
+  }
+  #status:empty { display: none; }
+  #place {
+    position: fixed; left: 14px; z-index: 3; max-width: 62vw;
+    top: max(12px, env(safe-area-inset-top, 0px));
+    font-size: 13.5px; line-height: 1.35; font-weight: 600;
+  }
+  #placeTitle { font-size: 16px; font-weight: 800; }
+  #placeDist { color: #bae6fd; font-weight: 700; }
+  #placeText { color: rgba(255,255,255,.9); display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #placeLink { display: none; color: #f5c518; font-weight: 700; padding: 4px 0; }
+  #controls {
+    position: fixed; left: 50%; transform: translateX(-50%); z-index: 5;
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 12px);
+    width: min(94vw, 430px);
+  }
+  #destForm { display: flex; gap: 8px; align-items: center; }
   #destInput {
-    flex: 1; min-width: 0; min-height: 48px; padding: 10px 14px;
-    border-radius: 14px; border: 1px solid rgba(94,234,212,.35);
-    background: rgba(0,0,0,.35); color: #eafff6; font-size: 16px;
+    flex: 1; min-width: 0; min-height: 50px; padding: 10px 16px;
+    border-radius: 999px; border: 1px solid rgba(255,255,255,.45);
+    background: rgba(0,0,0,.45); color: #fff; font-size: 16px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   }
-  #destInput::placeholder { color: #7fb5ab; }
+  #destInput::placeholder { color: rgba(255,255,255,.75); }
+  .roundBtn {
+    flex: 0 0 auto; width: 50px; height: 50px; min-height: 50px; padding: 0;
+    display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.45);
+    background: rgba(0,0,0,.45); color: #fff;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .roundBtn svg { width: 22px; height: 22px; }
+  #micBtn.listening { background: #dc2626; border-color: #fca5a5;
+    animation: micPulse 1s ease-in-out infinite; }
+  @keyframes micPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,.55); }
+    50% { box-shadow: 0 0 0 9px rgba(220,38,38,0); }
+  }
+  #speakBtn.off { color: rgba(255,255,255,.45); }
   #goBtn {
-    flex: 0 0 auto; min-height: 48px; padding: 10px 20px; border: 0;
-    border-radius: 14px; background: #a3e635; color: #14240a;
-    font-weight: 700; font-size: 16px;
+    flex: 0 0 auto; min-height: 50px; padding: 10px 22px; border: 0;
+    border-radius: 999px; background: #f5c518; color: #1a1400;
+    font-weight: 800; font-size: 16px; text-shadow: none;
   }
   #goBtn:disabled { opacity: .55; }
-  #status { font-size: 13px; color: #fde68a; margin-top: 8px; min-height: 17px; line-height: 1.3; }
-  #status:empty { margin-top: 0; min-height: 0; }
-
-  /* Centro: mira + distancia */
-  #reticle {
-    position: fixed; left: 50%; top: 39%; transform: translate(-50%, -50%);
-    z-index: 2; pointer-events: none; text-align: center;
+  #stopBtn {
+    display: none; margin: 8px auto 0; min-height: 36px; padding: 4px 16px;
+    border-radius: 999px; background: transparent; color: rgba(255,255,255,.85);
+    border: 1px solid rgba(255,255,255,.4); font-size: 13px; font-weight: 700;
   }
-  #reticle svg { width: 68px; height: 68px; filter: drop-shadow(0 2px 8px rgba(0,0,0,.6)); }
-  #distPill {
-    margin-top: 10px; display: inline-block; padding: 8px 16px;
-    border-radius: 999px; background: rgba(4,26,32,.78);
-    border: 1px solid rgba(94,234,212,.4);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  }
-  #distVal {
-    font-family: ui-monospace, "SF Mono", Menlo, monospace;
-    font-size: 22px; font-weight: 700; color: #5eead4;
-  }
-  #distNote { display: block; font-size: 11.5px; color: #a7d8cf; margin-top: 1px; }
-
-  /* Flecha AR sobre el suelo de la cámara */
-  #arWrap {
-    position: fixed; left: 50%; top: 62%; transform: translate(-50%, -50%);
-    z-index: 2; pointer-events: none; text-align: center;
-    width: min(72vw, 340px);
-  }
-  #arLabel {
-    display: inline-block; padding: 9px 18px; border-radius: 999px;
-    background: rgba(20, 36, 10, .82); border: 1.5px solid rgba(163, 230, 53, .65);
-    color: #d9f99d; font-size: 17px; font-weight: 800; letter-spacing: .02em;
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    box-shadow: 0 6px 24px rgba(0,0,0,.5);
-    transition: opacity .3s ease;
-  }
-  #arLabel .ar-dist { color: #fff; font-family: ui-monospace, Menlo, monospace; }
-  #arGround {
-    margin-top: 2px; height: min(30vw, 160px);
-    perspective: 520px; display: grid; place-items: center;
-  }
-  #arArrow {
-    width: min(44vw, 215px); height: auto; overflow: visible;
-    transform: rotateX(58deg) rotate(0deg);
-    transition: transform .3s ease-out, opacity .3s ease;
-    will-change: transform;
-    filter: drop-shadow(0 0 14px rgba(163, 230, 53, .55));
-  }
-  #arArrow .chev { animation: arFlow 1.1s ease-in-out infinite; }
-  #arArrow .chev.c2 { animation-delay: .18s; }
-  #arArrow .chev.c3 { animation-delay: .36s; }
-  @keyframes arFlow {
-    0%, 100% { opacity: .35; }
-    50% { opacity: 1; }
-  }
-  #arWrap.idle #arArrow { opacity: .35; }
-  #arWrap.idle #arLabel {
-    background: rgba(4, 26, 32, .78); border-color: rgba(94,234,212,.4);
-    color: #a7d8cf; font-size: 14px; font-weight: 600;
-  }
-
-  /* Abajo: lugar cercano */
-  #bottomHud {
-    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 10px);
-  }
-  #placePanel { padding: 12px 16px; }
-  .place-label {
-    font-size: 11px; font-weight: 700; letter-spacing: .14em; color: #5eead4;
-    display: flex; justify-content: space-between; gap: 10px;
-  }
-  #placeDist { letter-spacing: 0; color: #bef264; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
-  #placeTitle { font-size: 19px; font-weight: 700; margin-top: 4px; line-height: 1.2; }
-  #placeText {
-    font-size: 14px; color: #c9ece4; margin-top: 4px; line-height: 1.4;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  #placeLink { display: none; margin-top: 8px; color: #bef264; font-size: 14px; font-weight: 600; padding: 6px 0; }
-
-  /* Pantalla de inicio */
   #startOverlay {
-    position: fixed; inset: 0; z-index: 5; display: flex;
-    align-items: flex-end; justify-content: center;
-    background: linear-gradient(to top, rgba(2,12,16,.94) 0%, rgba(2,12,16,.55) 45%, transparent 75%);
-    padding: 16px 12px calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 16px);
-    pointer-events: none; /* el campo de destino de arriba sigue usable */
+    position: fixed; inset: 0; z-index: 6; display: flex;
+    align-items: flex-end; justify-content: center; text-align: center;
+    background: linear-gradient(to top, rgba(0,0,0,.88) 0%, rgba(0,0,0,.35) 48%, transparent 72%);
+    padding: 16px 20px calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 96px);
+    pointer-events: none;
   }
-  #startCard { width: min(94vw, 560px); padding: 22px 22px 20px; pointer-events: auto; }
-  #startCard h1 { font-size: 26px; margin: 0 0 6px; line-height: 1.15; }
-  #startCard p { margin: 0 0 14px; color: #c9ece4; font-size: 15px; line-height: 1.45; }
-  #startCard ul { margin: 0 0 18px; padding: 0; list-style: none; }
-  #startCard li {
-    display: flex; gap: 10px; align-items: baseline;
-    font-size: 15px; line-height: 1.4; padding: 5px 0; color: #eafff6;
-  }
-  #startCard li b { color: #bef264; font-family: ui-monospace, Menlo, monospace; font-size: 13px; flex: 0 0 auto; }
+  #startCard { width: min(92vw, 430px); pointer-events: auto; }
+  #startCard h1 { font-size: 30px; margin: 0 0 8px; line-height: 1.12; font-weight: 800; }
+  #startCard p { margin: 0 0 20px; font-size: 15.5px; line-height: 1.45;
+    color: rgba(255,255,255,.92); }
   #startBtn {
-    width: 100%; min-height: 56px; border: 0; border-radius: 16px;
-    background: #a3e635; color: #14240a; font-size: 19px; font-weight: 800;
+    min-width: 220px; min-height: 56px; border: 0; border-radius: 999px;
+    background: #f5c518; color: #1a1400; font-size: 19px; font-weight: 800;
+    text-shadow: none; padding: 12px 34px;
   }
   #startBtn:disabled { opacity: .6; }
-  .fine { font-size: 12.5px; color: #7fb5ab; text-align: center; margin-top: 10px; }
-
-  @media (min-height: 760px) { #reticle { top: 41%; } #arWrap { top: 63%; } }
+  .fine { font-size: 12.5px; color: rgba(255,255,255,.75); margin-top: 12px; }
+  @media (max-height: 700px) {
+    #hud { bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 104px); }
+    #speedVal { font-size: 54px; }
+    #turnArrow { height: 68px; }
+    #status { bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 296px); }
+  }
   @media (prefers-reduced-motion: reduce) {
-    #arrow, #arArrow { transition: none; }
-    #arArrow .chev { animation: none; }
+    #compassNeedle { transition: none; }
+    #micBtn.listening { animation: none; }
   }
 </style>
 </head>
 <body>
 
 <video id="cam" autoplay playsinline muted></video>
-<div id="grid"></div>
-<div id="vignette"></div>
+<div id="shade"></div>
 
-<!-- Arriba: siguiente giro + destino -->
-<div class="hud" id="topHud">
-  <div class="panel" id="routePanel">
-    <div class="route-row">
-      <div id="arrowWrap" aria-hidden="true">
-        <svg id="arrow" viewBox="0 0 24 24" fill="none">
-          <path d="M12 2 L19 20 L12 15.5 L5 20 Z" fill="#a3e635"/>
-        </svg>
-      </div>
+<div id="place">
+  <div><span id="placeTitle">Esperando tu ubicación…</span> <span id="placeDist"></span></div>
+  <div id="placeText">Cuando el GPS te encuentre, aquí aparece el lugar conocido más cercano.</div>
+  <a id="placeLink" href="#" target="_blank" rel="noopener">Leer en Wikipedia</a>
+</div>
+
+<div id="status" role="status" aria-live="polite"></div>
+
+<!-- HUD igual al del casco: círculo rojo, velocidad, flecha dorada, hora, lo que falta -->
+<div id="hud" aria-label="Velocidad y navegación">
+  <svg class="arc" id="arcL" viewBox="0 0 34 200" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M30 4 C 6 55, 6 145, 30 196"/>
+  </svg>
+  <svg class="arc" id="arcR" viewBox="0 0 34 200" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M30 4 C 6 55, 6 145, 30 196"/>
+  </svg>
+
+  <div id="leftBlock">
+    <div id="compass" aria-label="Brújula"><span id="compassNeedle"></span><span id="compassVal">N</span></div>
+    <div id="speedVal">—</div>
+    <div id="speedUnit">km/h</div>
+    <div id="measure">apunta al suelo<br />para medir</div>
+  </div>
+
+  <div id="centerBlock">
+    <svg id="chev" viewBox="0 0 44 30" fill="none" aria-hidden="true">
+      <path d="M6 22 L22 8 L38 22" stroke="#fff" stroke-width="6"
+            stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M6 30 L22 16 L38 30" stroke="#f5c518" stroke-width="5"
+            stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+    </svg>
+    <div id="turnRow">
+      <svg id="turnArrow" viewBox="0 0 62 84" aria-hidden="true">
+        <path id="turnPath" d="M31 78 L31 16 M14 34 L31 12 L48 34"/>
+      </svg>
       <div>
         <div id="nextDist">—</div>
-        <div id="nextText">Escribe un destino y camina</div>
-        <div id="routeMeta">La flecha te dice para dónde girar.</div>
+        <div id="nextUnit">m</div>
       </div>
-      <button id="stopBtn" type="button">Salir</button>
     </div>
-    <form id="destForm">
-      <input id="destInput" type="text" enterkeyhint="go" autocomplete="off"
-             placeholder="¿A dónde vas? Ej. Palacio Municipal de Tecámac" aria-label="Destino" />
-      <button id="goBtn" type="submit">Ir</button>
-    </form>
-    <div id="status" role="status" aria-live="polite"></div>
+    <div id="clock">--:--</div>
   </div>
-</div>
 
-<!-- Centro: mira + distancia estimada -->
-<div id="reticle" aria-hidden="true">
-  <svg viewBox="0 0 100 100" fill="none" stroke="#5eead4" stroke-width="2">
-    <circle cx="50" cy="50" r="26" stroke-opacity=".85"/>
-    <circle cx="50" cy="50" r="2.5" fill="#bef264" stroke="none"/>
-    <path d="M50 4 V30 M50 70 V96 M4 50 H30 M70 50 H96" stroke-linecap="round"/>
-  </svg>
-  <br />
-  <span id="distPill">
-    <span id="distVal">— m</span>
-    <span id="distNote">apunta al suelo para medir</span>
-  </span>
-</div>
-
-<!-- Flecha AR pintada sobre la cámara, como en el suelo -->
-<div id="arWrap" class="idle" aria-hidden="true">
-  <span id="arLabel">Aquí se pinta tu ruta</span>
-  <div id="arGround">
-    <svg id="arArrow" viewBox="0 0 200 260" fill="none">
-      <path class="chev c3" d="M40 62 L100 14 L160 62 L160 92 L100 44 L40 92 Z" fill="#a3e635"/>
-      <path class="chev c2" d="M40 128 L100 80 L160 128 L160 158 L100 110 L40 158 Z" fill="#a3e635"/>
-      <path class="chev c1" d="M40 194 L100 146 L160 194 L160 224 L100 176 L40 224 Z" fill="#bef264"/>
-    </svg>
+  <div id="rightBlock">
+    <div id="remainTime">—<small>min</small></div>
+    <div id="remainDist">—<small>km</small></div>
   </div>
+
+  <div id="nextText">Di o escribe un destino y camina</div>
+  <div id="routeMeta"></div>
 </div>
 
-<!-- Abajo: lugar cercano -->
-<div class="hud" id="bottomHud">
-  <div class="panel" id="placePanel">
-    <div class="place-label"><span>CERCA DE TI</span><span id="placeDist"></span></div>
-    <div id="placeTitle">Esperando tu ubicación…</div>
-    <div id="placeText">Cuando el GPS te encuentre, aquí aparece el lugar conocido más cercano.</div>
-    <a id="placeLink" href="#" target="_blank" rel="noopener">Leer en Wikipedia</a>
-  </div>
+<div id="controls">
+  <form id="destForm">
+    <input id="destInput" type="text" enterkeyhint="go" autocomplete="off"
+           placeholder="¿A dónde vas?" aria-label="Destino" />
+    <button id="micBtn" class="roundBtn" type="button" aria-label="Decir el destino con la voz">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="2.5" width="6" height="11" rx="3"/>
+        <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>
+      </svg>
+    </button>
+    <button id="speakBtn" class="roundBtn" type="button" aria-pressed="true" aria-label="Voz de guía">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" stroke="none"/>
+        <path d="M15 9a4.2 4.2 0 0 1 0 6M17.8 6.2a8.4 8.4 0 0 1 0 11.6"/>
+      </svg>
+    </button>
+    <button id="goBtn" type="submit">Ir</button>
+  </form>
+  <button id="stopBtn" type="button">Salir</button>
 </div>
 
-<!-- Inicio -->
 <div id="startOverlay">
-  <div class="panel" id="startCard">
-    <h1>Tu iPhone como lentes AR</h1>
-    <p>Apunta con la cámara y la pantalla te pone la información encima de lo que ves, como en los lentes que quieres crear.</p>
-    <ul>
-      <li><b>↑</b><span><strong>Ruta a pie:</strong> flecha grande pintada sobre la calle en la cámara; gira contigo y te dice derecho, izquierda o derecha, con los metros del siguiente giro.</span></li>
-      <li><b>◎</b><span><strong>Distancia:</strong> apunta al suelo y estima qué tan lejos está ese punto.</span></li>
-      <li><b>i</b><span><strong>Lugares:</strong> te dice qué sitio conocido tienes cerca.</span></li>
-    </ul>
+  <div id="startCard">
+    <h1>Como el casco,<br />en tu vista</h1>
+    <p>Velocidad, flecha de giro, metros, hora y lo que falta, flotando sobre lo que ves. Di «llévame a…» y la guía te habla cada giro.</p>
     <button id="startBtn" type="button">Iniciar</button>
-    <div class="fine">Te va a pedir cámara, ubicación y orientación. No se guarda nada.</div>
+    <div class="fine">Te va a pedir cámara, ubicación y orientación, y micrófono cuando hables. No se guarda nada.</div>
   </div>
 </div>
 
@@ -278,23 +259,24 @@
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var cam = $("cam"), statusEl = $("status"), arrow = $("arrow");
-  var nextDist = $("nextDist"), nextText = $("nextText"), routeMeta = $("routeMeta");
-  var distVal = $("distVal"), distNote = $("distNote");
+  var cam = $("cam"), statusEl = $("status");
+  var nextDist = $("nextDist"), nextUnit = $("nextUnit"),
+      nextText = $("nextText"), routeMeta = $("routeMeta");
+  var turnPath = $("turnPath"), measure = $("measure");
   var placeTitle = $("placeTitle"), placeText = $("placeText"),
       placeDist = $("placeDist"), placeLink = $("placeLink");
-  var arWrap = $("arWrap"), arArrow = $("arArrow"), arLabel = $("arLabel");
+  var speedVal = $("speedVal"), micBtn = $("micBtn"), speakBtn = $("speakBtn");
+  var compassVal = $("compassVal"), compassNeedle = $("compassNeedle");
+  var remainTime = $("remainTime"), remainDist = $("remainDist");
 
-  var EYE_HEIGHT = 1.6; // metros, altura de los ojos al sostener el teléfono
-  var pos = null;          // {lat, lon}
-  var heading = null;      // grados, 0 = norte
-  var beta = null;         // inclinación del teléfono
-  var steps = null, stepIdx = 0, destName = "";
-  var pendingDest = "";
+  var EYE_HEIGHT = 1.6;
+  var pos = null, heading = null, beta = null;
+  var steps = null, stepIdx = 0, destName = "", pendingDest = "";
   var watchId = null, stream = null, started = false, gpsTimer = null;
-  var lastWikiPos = null, wikiBusy = false;
-  var statusTimer = null;
-  var arRot = 0; // rotación acumulada de la flecha AR (evita el giro completo al cruzar 0°)
+  var lastWikiPos = null, wikiBusy = false, statusTimer = null;
+  var voiceOn = true, recog = null, listening = false;
+  var lastFix = null, speedKmh = null, nextInfo = null;
+  var spokenFar = -1, spokenNear = -1, arrivedSpoken = false;
 
   function say(msg, sticky) {
     statusEl.textContent = msg || "";
@@ -303,7 +285,6 @@
       statusTimer = setTimeout(function () { statusEl.textContent = ""; }, 7000);
     }
   }
-
   function toRad(d) { return d * Math.PI / 180; }
   function haversine(a, b) {
     var R = 6371000, dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
@@ -312,94 +293,118 @@
       Math.sin(dLon / 2) * Math.sin(dLon / 2);
     return 2 * R * Math.asin(Math.sqrt(s));
   }
-  function bearing(a, b) {
-    var y = Math.sin(toRad(b.lon - a.lon)) * Math.cos(toRad(b.lat));
-    var x = Math.cos(toRad(a.lat)) * Math.sin(toRad(b.lat)) -
-      Math.sin(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(toRad(b.lon - a.lon));
-    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
-  }
   function fmtDist(m) {
     if (m == null || !isFinite(m)) return "—";
     if (m < 950) return Math.round(m) + " m";
     return (m / 1000).toFixed(1).replace(".", ",") + " km";
   }
+  function setNextDist(m) {
+    if (m == null || !isFinite(m)) { nextDist.textContent = "—"; nextUnit.textContent = "m"; return; }
+    if (m < 950) { nextDist.textContent = Math.round(m); nextUnit.textContent = "m"; }
+    else {
+      nextDist.textContent = (m / 1000).toFixed(1).replace(".", ",");
+      nextUnit.textContent = "km";
+    }
+  }
+  function setRemain(mins, meters) {
+    remainTime.innerHTML = (mins == null ? "—" : mins) + "<small>min</small>";
+    var km = meters == null ? "—" :
+      (meters < 950 ? Math.round(meters) : (meters / 1000).toFixed(1).replace(".", ","));
+    remainDist.innerHTML = km + "<small>" + (meters != null && meters < 950 ? "m" : "km") + "</small>";
+  }
 
-  /* ---------- Distancia por inclinación ---------- */
+  function tickClock() {
+    var d = new Date(), h = d.getHours() % 12; if (h === 0) h = 12;
+    var m = d.getMinutes();
+    $("clock").textContent = h + ":" + (m < 10 ? "0" : "") + m;
+  }
+  tickClock();
+  setInterval(tickClock, 10000);
+
+  /* Voz de guía */
+  function spokenDist(m) {
+    if (m < 950) return Math.max(10, Math.round(m / 10) * 10) + " metros";
+    return (m / 1000).toFixed(1).replace(".", ",") + " kilómetros";
+  }
+  function lowerFirst(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
+  function speak(text) {
+    if (!voiceOn || !text || typeof speechSynthesis === "undefined") return;
+    try {
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "es-MX"; u.rate = 1;
+      var voices = speechSynthesis.getVoices() || [];
+      for (var i = 0; i < voices.length; i++) {
+        if (/^es(-|_)/i.test(voices[i].lang)) { u.voice = voices[i]; break; }
+      }
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function primeVoice() {
+    if (typeof speechSynthesis === "undefined") return;
+    try {
+      var u = new SpeechSynthesisUtterance(".");
+      u.volume = 0;
+      speechSynthesis.speak(u);
+      speechSynthesis.getVoices();
+    } catch (e) {}
+  }
+  function speakCurrent(prefix) {
+    if (!nextInfo) { speak(prefix || "Todavía no hay ruta. Di o escribe un destino."); return; }
+    speak((prefix ? prefix + " " : "") +
+      "En " + spokenDist(nextInfo.dist) + ", " + lowerFirst(nextInfo.text) + ".");
+  }
+  function setVoice(on, announce) {
+    voiceOn = on;
+    speakBtn.classList.toggle("off", !on);
+    speakBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    if (!on && typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+    if (on && announce) speakCurrent("Voz activada.");
+  }
+
+  /* Medida por inclinación, chica bajo la velocidad */
   function updateDistance() {
-    if (beta == null) {
-      distVal.textContent = "— m";
-      distNote.textContent = "sin sensor de inclinación";
-      return;
-    }
-    var down = 90 - beta; // grados que la cámara apunta hacia el suelo
-    if (down < 3) {
-      distVal.textContent = "muy lejos";
-      distNote.textContent = "apunta un poco al suelo";
-      return;
-    }
-    if (down > 86) {
-      distVal.textContent = "≈ 0 m";
-      distNote.textContent = "a tus pies";
-      return;
-    }
+    if (beta == null) { measure.innerHTML = "sin sensor<br />de inclinación"; return; }
+    var down = 90 - beta;
+    if (down < 3) { measure.innerHTML = "apunta al suelo<br />para medir"; return; }
+    if (down > 86) { measure.textContent = "◎ a tus pies"; return; }
     var d = EYE_HEIGHT / Math.tan(toRad(down));
-    distVal.textContent = d > 60 ? "≈ +60 m" : "≈ " + (d < 10 ? d.toFixed(1).replace(".", ",") : Math.round(d)) + " m";
-    distNote.textContent = "estimado · ojos a 1,6 m";
+    measure.textContent = "◎ ≈ " +
+      (d > 60 ? "+60" : d < 10 ? d.toFixed(1).replace(".", ",") : Math.round(d)) + " m";
   }
 
-  /* ---------- Ruta ---------- */
-  function maneuverText(step) {
+  /* Flecha dorada de giro, como la del casco */
+  var ARROWS = {
+    straight: "M31 78 L31 16 M14 34 L31 12 L48 34",
+    left: "M44 78 L44 44 Q44 24 24 24 L14 24 M30 10 L12 24 L30 38",
+    right: "M18 78 L18 44 Q18 24 38 24 L48 24 M32 10 L50 24 L32 38",
+    slightLeft: "M40 78 L24 26 M10 34 L22 18 L38 26",
+    slightRight: "M22 78 L38 26 M24 26 L40 18 L52 34",
+    sharpLeft: "M46 78 L46 40 Q46 58 22 62 L14 62 M30 48 L12 62 L30 76",
+    sharpRight: "M16 78 L16 40 Q16 58 40 62 L48 62 M32 48 L50 62 L32 76",
+    uturn: "M20 78 L20 34 Q20 14 36 14 Q50 14 50 32 L50 44 M36 30 L50 48 L64 30",
+    arrive: "M31 78 L31 30 M16 44 L31 26 L46 44"
+  };
+  function maneuver(step) {
     var m = step.maneuver || {}, mod = m.modifier || "", name = step.name || "";
-    var t;
-    if (m.type === "arrive") t = "Llegaste a tu destino";
-    else if (m.type === "depart") t = "Empieza a caminar";
-    else if (m.type === "roundabout" || m.type === "rotary") t = "Entra a la rotonda";
-    else if (mod === "left") t = "Gira a la izquierda";
-    else if (mod === "right") t = "Gira a la derecha";
-    else if (mod === "slight left") t = "Sigue ligeramente a la izquierda";
-    else if (mod === "slight right") t = "Sigue ligeramente a la derecha";
-    else if (mod === "sharp left") t = "Gira fuerte a la izquierda";
-    else if (mod === "sharp right") t = "Gira fuerte a la derecha";
-    else if (mod === "uturn") t = "Da la vuelta";
-    else t = "Sigue derecho";
+    var t, shape;
+    if (m.type === "arrive") { t = "Llegaste a tu destino"; shape = "arrive"; }
+    else if (m.type === "depart") { t = "Empieza a caminar"; shape = "straight"; }
+    else if (m.type === "roundabout" || m.type === "rotary") { t = "Entra a la rotonda"; shape = "slightRight"; }
+    else if (mod === "left") { t = "Gira a la izquierda"; shape = "left"; }
+    else if (mod === "right") { t = "Gira a la derecha"; shape = "right"; }
+    else if (mod === "slight left") { t = "Sigue ligeramente a la izquierda"; shape = "slightLeft"; }
+    else if (mod === "slight right") { t = "Sigue ligeramente a la derecha"; shape = "slightRight"; }
+    else if (mod === "sharp left") { t = "Gira fuerte a la izquierda"; shape = "sharpLeft"; }
+    else if (mod === "sharp right") { t = "Gira fuerte a la derecha"; shape = "sharpRight"; }
+    else if (mod === "uturn") { t = "Da la vuelta"; shape = "uturn"; }
+    else { t = "Sigue derecho"; shape = "straight"; }
     if (name && m.type !== "arrive") t += " por " + name;
-    return t;
-  }
-
-  /* ---------- Flecha AR sobre la cámara ----------
-     rel = grados entre para dónde apuntas (brújula) y para dónde
-     está el siguiente punto de la ruta. 0 = derecho, + = derecha,
-     − = izquierda. La flecha se acuesta con rotateX para verse
-     pintada en el suelo y gira en ese plano. */
-  function directionWords(rel) {
-    var a = Math.abs(rel), side = rel > 0 ? "la derecha" : "la izquierda";
-    if (a <= 25) return "SIGUE DERECHO";
-    if (a <= 60) return "UN POCO A " + side.toUpperCase();
-    if (a <= 120) return "GIRA A " + side.toUpperCase();
-    if (a <= 160) return "GIRA FUERTE A " + side.toUpperCase();
-    return "DA LA VUELTA";
-  }
-
-  function setArArrow(rel, distText, arrived) {
-    arWrap.classList.remove("idle");
-    if (arrived) {
-      arLabel.innerHTML = "✓ LLEGASTE";
-      arArrow.style.opacity = "0";
-      return;
-    }
-    arArrow.style.opacity = "1";
-    // Gira por el camino corto: suma solo el cambio desde la posición anterior
-    var current = ((arRot % 360) + 360) % 360;
-    var delta = ((rel - current + 540) % 360) - 180;
-    arRot += delta;
-    arArrow.style.transform = "rotateX(58deg) rotate(" + arRot + "deg)";
-    arLabel.innerHTML = directionWords(rel) +
-      ' · <span class="ar-dist">' + distText + "</span>";
+    return { text: t, shape: shape };
   }
 
   function updateRoute() {
     if (!steps || !pos) return;
-    // Avanza de paso cuando ya llegaste a ese giro
     while (stepIdx < steps.length - 1) {
       var loc = steps[stepIdx].maneuver.location;
       if (haversine(pos, { lat: loc[1], lon: loc[0] }) < 18) stepIdx++;
@@ -408,19 +413,35 @@
     var step = steps[stepIdx];
     var target = { lat: step.maneuver.location[1], lon: step.maneuver.location[0] };
     var d = haversine(pos, target);
+    var remainM = d, remainS = 0;
+    for (var i = stepIdx; i < steps.length; i++) {
+      if (i > stepIdx) remainM += steps[i].distance || 0;
+      remainS += steps[i].duration || 0;
+    }
     if (step.maneuver.type === "arrive" && d < 25) {
-      nextDist.textContent = "¡Ya!";
+      setNextDist(0);
       nextText.textContent = "Llegaste a " + destName;
-      arrow.style.transform = "rotate(0deg)";
-      setArArrow(0, "", true);
+      routeMeta.textContent = "";
+      turnPath.setAttribute("d", ARROWS.arrive);
+      setRemain(0, 0);
+      nextInfo = null;
+      if (!arrivedSpoken) { arrivedSpoken = true; speak("Llegaste a " + destName + "."); }
       return;
     }
-    nextDist.textContent = fmtDist(d);
-    nextText.textContent = maneuverText(step);
-    var rel = bearing(pos, target) - (heading == null ? 0 : heading);
-    rel = ((rel + 540) % 360) - 180; // −180..180: + derecha, − izquierda
-    arrow.style.transform = "rotate(" + rel + "deg)";
-    setArArrow(rel, fmtDist(d), false);
+    var man = maneuver(step);
+    setNextDist(d);
+    nextText.textContent = man.text;
+    turnPath.setAttribute("d", ARROWS[man.shape]);
+    setRemain(Math.max(1, Math.round(remainS / 60)), remainM);
+    routeMeta.textContent = "hasta " + destName;
+    nextInfo = { text: man.text, dist: d };
+    if (d <= 25 && spokenNear !== stepIdx) {
+      spokenNear = stepIdx; spokenFar = stepIdx;
+      speak("Ya casi: " + lowerFirst(man.text) + ".");
+    } else if (d <= 70 && spokenFar !== stepIdx) {
+      spokenFar = stepIdx;
+      speak("En " + spokenDist(d) + ", " + lowerFirst(man.text) + ".");
+    }
   }
 
   function routeTo(dest) {
@@ -435,12 +456,16 @@
       var route = data.routes[0];
       steps = route.legs[0].steps;
       stepIdx = 0;
+      spokenFar = -1; spokenNear = -1; arrivedSpoken = false;
       destName = dest.name;
       var mins = Math.max(1, Math.round(route.duration / 60));
-      routeMeta.textContent = "A pie hasta " + destName + ": " +
-        fmtDist(route.distance) + " · unos " + mins + " min";
       say("");
       updateRoute();
+      if (nextInfo && nextInfo.dist <= 70) spokenFar = stepIdx;
+      speak("Ruta a " + destName + ". Son " + spokenDist(route.distance) +
+        ", unos " + mins + " minutos a pie." +
+        (nextInfo ? " En " + spokenDist(nextInfo.dist) + ", " +
+          lowerFirst(nextInfo.text) + "." : ""));
     });
   }
 
@@ -448,7 +473,7 @@
     if (!pos) {
       pendingDest = q;
       say("Busco «" + q + "» en cuanto el GPS te encuentre.", true);
-      requestPosition(); // reintenta pedir la ubicación por si el GPS se quedó dormido
+      requestPosition();
       return;
     }
     var goBtn = $("goBtn");
@@ -464,6 +489,7 @@
     }).then(function (results) {
       if (!results.length) {
         say("No encontré «" + q + "». Prueba con el nombre completo o la colonia.");
+        speak("No encontré " + q + ". Prueba con el nombre completo o la colonia.");
         return null;
       }
       var r0 = results[0];
@@ -472,10 +498,11 @@
       return routeTo({ lat: parseFloat(r0.lat), lon: parseFloat(r0.lon), name: name });
     }).catch(function () {
       say("No se pudo calcular la ruta. Revisa tu internet e inténtalo otra vez.");
+      speak("No se pudo calcular la ruta. Revisa tu internet e inténtalo otra vez.");
     }).then(function () { goBtn.disabled = false; });
   }
 
-  /* ---------- Lugar cercano (Wikipedia) ---------- */
+  /* Lugar cercano (Wikipedia) */
   function updatePlace() {
     if (!pos || wikiBusy) return;
     if (lastWikiPos && haversine(pos, lastWikiPos) < 120) return;
@@ -495,7 +522,7 @@
       }
       var hit = hits[0];
       placeTitle.textContent = hit.title;
-      placeDist.textContent = "a " + fmtDist(hit.dist);
+      placeDist.textContent = "· a " + fmtDist(hit.dist);
       placeText.textContent = "Cargando…";
       var url2 = "https://es.wikipedia.org/w/api.php?action=query&prop=extracts|info" +
         "&exintro=1&explaintext=1&exsentences=3&inprop=url&pageids=" + hit.pageid +
@@ -515,7 +542,8 @@
     }).then(function () { wikiBusy = false; });
   }
 
-  /* ---------- Sensores ---------- */
+  /* Sensores */
+  var CARDINALS = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
   function onOrientation(e) {
     var raw = null;
     if (typeof e.webkitCompassHeading === "number") raw = e.webkitCompassHeading;
@@ -523,24 +551,42 @@
     if (raw != null) {
       if (heading == null) heading = raw;
       else {
-        // Suaviza la brújula para que la flecha no tiemble
         var diff = ((raw - heading + 540) % 360) - 180;
         heading = (heading + diff * 0.25 + 360) % 360;
       }
+      compassVal.textContent = CARDINALS[Math.round(heading / 45) % 8];
+      compassNeedle.style.transform = "rotate(" + (-heading) + "deg)";
     }
     if (typeof e.beta === "number") beta = e.beta;
     updateDistance();
-    updateRoute();
   }
 
   var GPS_HELP = "Sal a cielo abierto unos segundos y revisa Ajustes › Privacidad y seguridad › Localización: servicios activados y Muse (o Safari) en «Al usar la app», con ubicación precisa.";
 
+  function updateSpeed(p) {
+    var kmh = null;
+    if (typeof p.coords.speed === "number" && p.coords.speed >= 0) {
+      kmh = p.coords.speed * 3.6;
+    } else if (lastFix) {
+      var dt = (p.timestamp - lastFix.t) / 1000;
+      if (dt >= 2 && dt <= 30) kmh = haversine(lastFix, pos) / dt * 3.6;
+    }
+    if (!lastFix || p.timestamp - lastFix.t >= 2000) {
+      lastFix = { lat: pos.lat, lon: pos.lon, t: p.timestamp };
+    }
+    if (kmh == null || !isFinite(kmh) || kmh > 200) return;
+    if (kmh < 0.8) kmh = 0;
+    speedKmh = speedKmh == null ? kmh : speedKmh * 0.5 + kmh * 0.5;
+    if (speedKmh < 0.8) speedKmh = 0;
+    speedVal.textContent = Math.round(speedKmh);
+  }
+
   function onPosition(p) {
     var first = !pos;
     pos = { lat: p.coords.latitude, lon: p.coords.longitude };
+    updateSpeed(p);
     if (gpsTimer) { clearTimeout(gpsTimer); gpsTimer = null; }
     if (pendingDest) {
-      // Busca solo el destino ya escrito, sin que toque Ir otra vez
       var q = pendingDest; pendingDest = "";
       searchDestination(q);
     } else if (first) {
@@ -553,7 +599,7 @@
   }
 
   function onPositionError(err) {
-    if (pos) return; // ya hay posición: el error es de un intento extra, no importa
+    if (pos) return;
     if (err.code === 1) say("Sin permiso de ubicación no hay ruta ni lugares. " + GPS_HELP, true);
     else if (err.code === 2) say("El GPS no te encuentra todavía. " + GPS_HELP, true);
     else say("El GPS está tardando. " + GPS_HELP, true);
@@ -561,8 +607,6 @@
     placeText.textContent = "Activa la ubicación para ver qué lugar tienes cerca.";
   }
 
-  // Pide la posición de una vez, sin esperar solo al watchPosition:
-  // primero una rápida (wifi/celular, sirve bajo techo) y luego la precisa.
   function requestPosition() {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(onPosition, function () {}, {
@@ -574,10 +618,7 @@
   }
 
   function startGeolocation() {
-    if (!navigator.geolocation) {
-      say("Este navegador no tiene GPS.", true);
-      return;
-    }
+    if (!navigator.geolocation) { say("Este navegador no tiene GPS.", true); return; }
     if (!pos) say("Buscando tu ubicación…", true);
     requestPosition();
     if (watchId == null) {
@@ -585,7 +626,6 @@
         enableHighAccuracy: true, maximumAge: 3000, timeout: 15000
       });
     }
-    // Si en 15 segundos no hay posición, avisa qué revisar en vez de quedarse esperando
     if (gpsTimer) clearTimeout(gpsTimer);
     gpsTimer = setTimeout(function () {
       gpsTimer = null;
@@ -597,29 +637,99 @@
     }, 15000);
   }
 
-  /* ---------- Iniciar / salir ---------- */
+  /* Voz de entrada */
+  function voiceCommand(raw) {
+    var text = (raw || "").trim();
+    if (!text) return;
+    var low = text.toLowerCase();
+    if (/repite|qué dijiste|que dijiste|otra vez/.test(low)) { speakCurrent(); return; }
+    if (/qué hay cerca|que hay cerca|dónde estoy|donde estoy|qué lugar|que lugar/.test(low)) {
+      speak(placeTitle.textContent + ". " + placeText.textContent);
+      return;
+    }
+    if (/silencio|apaga la voz|sin voz|deja de hablar/.test(low)) {
+      setVoice(false);
+      say("Voz de guía apagada. Toca la bocina para encenderla.");
+      return;
+    }
+    if (/enciende la voz|activa la voz|con voz|habla/.test(low) && low.length < 30) {
+      setVoice(true, true);
+      return;
+    }
+    var dest = text.replace(/^(jarvis[ ,]*)?(ll[ée]vame|quiero ir|vamos|ir|ruta|navega|destino|busca)\s+(a\s+|al\s+|hacia\s+)?/i, "").trim();
+    if (!dest) dest = text;
+    $("destInput").value = dest;
+    if (!started) {
+      pendingDest = dest;
+      say("Toca Iniciar y busco «" + dest + "».", true);
+      speak("Toca Iniciar y busco " + dest + ".");
+      return;
+    }
+    searchDestination(dest);
+  }
+
+  function setListening(on) {
+    listening = on;
+    micBtn.classList.toggle("listening", on);
+    micBtn.setAttribute("aria-label", on ? "Dejar de escuchar" : "Decir el destino con la voz");
+  }
+
+  function listen() {
+    if (listening && recog) { recog.stop(); return; }
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      $("destInput").focus();
+      say("Este navegador no deja escuchar desde la página. Toca el micrófono del teclado y dicta el destino; la guía sí te habla.", true);
+      speak("Toca el micrófono del teclado y dicta tu destino.");
+      return;
+    }
+    if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+    recog = new SR();
+    recog.lang = "es-MX";
+    recog.interimResults = false;
+    recog.maxAlternatives = 1;
+    recog.onstart = function () {
+      setListening(true);
+      say("Te escucho… di «llévame a» y el lugar.", true);
+    };
+    recog.onresult = function (e) {
+      var heard = e.results[0] && e.results[0][0] && e.results[0][0].transcript;
+      say(heard ? "Escuché: «" + heard + "»" : "");
+      voiceCommand(heard);
+    };
+    recog.onerror = function (e) {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        say("Sin permiso de micrófono. Actívalo en Ajustes › Safari › Micrófono, o dicta con el micrófono del teclado.", true);
+      } else if (e.error === "no-speech") {
+        say("No te escuché. Toca el micrófono y habla cerca del teléfono.");
+      } else if (e.error !== "aborted") {
+        say("No se pudo escuchar. Inténtalo otra vez o escribe el destino.");
+      }
+    };
+    recog.onend = function () { setListening(false); recog = null; };
+    try { recog.start(); } catch (e) { setListening(false); }
+  }
+
+  /* Iniciar / salir */
   function start() {
     if (started) return;
+    primeVoice();
     var btn = $("startBtn");
     btn.disabled = true;
     btn.textContent = "Pidiendo permisos…";
-
-    // Orientación: en iPhone se pide dentro del toque del botón
     var orientPromise = Promise.resolve();
     if (typeof DeviceOrientationEvent !== "undefined" &&
         typeof DeviceOrientationEvent.requestPermission === "function") {
       orientPromise = DeviceOrientationEvent.requestPermission().catch(function () { return "denied"; });
     }
-
     orientPromise.then(function (perm) {
       if (perm === "granted" || perm === undefined ||
           typeof DeviceOrientationEvent === "undefined" ||
           typeof DeviceOrientationEvent.requestPermission !== "function") {
         window.addEventListener("deviceorientation", onOrientation);
       } else {
-        say("Sin permiso de orientación: la flecha no gira contigo y no mido distancia.", true);
+        say("Sin permiso de orientación: la brújula no gira contigo y no mido distancia.", true);
       }
-
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         say("Este navegador no deja usar la cámara. Ábrelo en Safari.", true);
         return null;
@@ -634,8 +744,10 @@
       });
     }).then(function () {
       started = true;
+      document.body.classList.add("on");
       $("startOverlay").style.display = "none";
       $("stopBtn").style.display = "block";
+      speak("Listo. Toca el micrófono y dime a dónde vas, o escribe el destino.");
       startGeolocation();
     });
   }
@@ -647,12 +759,13 @@
     watchId = null;
     if (gpsTimer) { clearTimeout(gpsTimer); gpsTimer = null; }
     window.removeEventListener("deviceorientation", onOrientation);
+    if (recog) { try { recog.stop(); } catch (e) {} recog = null; }
+    setListening(false);
+    if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+    speedKmh = null; lastFix = null;
+    speedVal.textContent = "—";
     started = false;
-    arWrap.classList.add("idle");
-    arLabel.textContent = "Aquí se pinta tu ruta";
-    arArrow.style.opacity = "";
-    arRot = 0;
-    arArrow.style.transform = "rotateX(58deg) rotate(0deg)";
+    document.body.classList.remove("on");
     $("stopBtn").style.display = "none";
     var btn = $("startBtn");
     btn.disabled = false;
@@ -662,6 +775,12 @@
 
   $("startBtn").addEventListener("click", start);
   $("stopBtn").addEventListener("click", stop);
+  micBtn.addEventListener("click", listen);
+  speakBtn.addEventListener("click", function () {
+    primeVoice();
+    setVoice(!voiceOn, true);
+    if (!voiceOn) say("Voz de guía apagada.");
+  });
   $("destForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var q = $("destInput").value.trim();
