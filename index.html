@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Lentes AR Prototipo 1</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; background: #04141a; color: #eafff6;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  button, input { font: inherit; }
+  button { min-height: 44px; cursor: pointer; }
+
+  /* Cámara / fondo */
+  #cam {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; background:
+      radial-gradient(120% 70% at 50% 0%, #14586b 0%, #0a2e3d 45%, #04141a 100%);
+  }
+  #grid {
+    position: fixed; inset: 0; pointer-events: none; opacity: .35;
+    background:
+      linear-gradient(rgba(94,234,212,.14) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(94,234,212,.14) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(80% 70% at 50% 45%, #000 30%, transparent 100%);
+    -webkit-mask-image: radial-gradient(80% 70% at 50% 45%, #000 30%, transparent 100%);
+  }
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 140px rgba(0,0,0,.75);
+  }
+
+  .hud {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    width: min(94vw, 560px); z-index: 3;
+  }
+  .panel {
+    background: rgba(4, 26, 32, .78);
+    border: 1px solid rgba(94, 234, 212, .35);
+    border-radius: 20px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 12px 40px rgba(0,0,0,.45);
+  }
+
+  /* Arriba: ruta */
+  #topHud { top: max(10px, env(safe-area-inset-top, 0px)); }
+  #routePanel { padding: 12px 14px; }
+  .route-row { display: flex; align-items: center; gap: 14px; }
+  #arrowWrap {
+    flex: 0 0 auto; width: 64px; height: 64px; border-radius: 50%;
+    border: 1.5px solid rgba(163, 230, 53, .55);
+    background: rgba(163, 230, 53, .10);
+    display: grid; place-items: center;
+  }
+  #arrow { width: 36px; height: 36px; transition: transform .25s ease-out; will-change: transform; }
+  #nextDist {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 30px; font-weight: 700; line-height: 1; color: #bef264;
+  }
+  #nextText { font-size: 16px; font-weight: 600; margin-top: 4px; line-height: 1.25; }
+  #routeMeta { font-size: 13px; color: #a7d8cf; margin-top: 2px; line-height: 1.3; }
+  #stopBtn {
+    margin-left: auto; align-self: flex-start; flex: 0 0 auto;
+    min-height: 36px; padding: 6px 12px; border-radius: 999px;
+    background: transparent; color: #a7d8cf;
+    border: 1px solid rgba(167,216,207,.4); font-size: 13px; display: none;
+  }
+  #destForm { display: flex; gap: 8px; margin-top: 12px; }
+  #destInput {
+    flex: 1; min-width: 0; min-height: 48px; padding: 10px 14px;
+    border-radius: 14px; border: 1px solid rgba(94,234,212,.35);
+    background: rgba(0,0,0,.35); color: #eafff6; font-size: 16px;
+  }
+  #destInput::placeholder { color: #7fb5ab; }
+  #goBtn {
+    flex: 0 0 auto; min-height: 48px; padding: 10px 20px; border: 0;
+    border-radius: 14px; background: #a3e635; color: #14240a;
+    font-weight: 700; font-size: 16px;
+  }
+  #goBtn:disabled { opacity: .55; }
+  #status { font-size: 13px; color: #fde68a; margin-top: 8px; min-height: 17px; line-height: 1.3; }
+  #status:empty { margin-top: 0; min-height: 0; }
+
+  /* Centro: mira + distancia */
+  #reticle {
+    position: fixed; left: 50%; top: 46%; transform: translate(-50%, -50%);
+    z-index: 2; pointer-events: none; text-align: center;
+  }
+  #reticle svg { width: 92px; height: 92px; filter: drop-shadow(0 2px 8px rgba(0,0,0,.6)); }
+  #distPill {
+    margin-top: 10px; display: inline-block; padding: 8px 16px;
+    border-radius: 999px; background: rgba(4,26,32,.78);
+    border: 1px solid rgba(94,234,212,.4);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  #distVal {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 22px; font-weight: 700; color: #5eead4;
+  }
+  #distNote { display: block; font-size: 11.5px; color: #a7d8cf; margin-top: 1px; }
+
+  /* Abajo: lugar cercano */
+  #bottomHud {
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 10px);
+  }
+  #placePanel { padding: 12px 16px; }
+  .place-label {
+    font-size: 11px; font-weight: 700; letter-spacing: .14em; color: #5eead4;
+    display: flex; justify-content: space-between; gap: 10px;
+  }
+  #placeDist { letter-spacing: 0; color: #bef264; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  #placeTitle { font-size: 19px; font-weight: 700; margin-top: 4px; line-height: 1.2; }
+  #placeText {
+    font-size: 14px; color: #c9ece4; margin-top: 4px; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  #placeLink { display: none; margin-top: 8px; color: #bef264; font-size: 14px; font-weight: 600; padding: 6px 0; }
+
+  /* Pantalla de inicio */
+  #startOverlay {
+    position: fixed; inset: 0; z-index: 5; display: flex;
+    align-items: flex-end; justify-content: center;
+    background: linear-gradient(to top, rgba(2,12,16,.94) 0%, rgba(2,12,16,.55) 45%, transparent 75%);
+    padding: 16px 12px calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 16px);
+    pointer-events: none; /* el campo de destino de arriba sigue usable */
+  }
+  #startCard { width: min(94vw, 560px); padding: 22px 22px 20px; pointer-events: auto; }
+  #startCard h1 { font-size: 26px; margin: 0 0 6px; line-height: 1.15; }
+  #startCard p { margin: 0 0 14px; color: #c9ece4; font-size: 15px; line-height: 1.45; }
+  #startCard ul { margin: 0 0 18px; padding: 0; list-style: none; }
+  #startCard li {
+    display: flex; gap: 10px; align-items: baseline;
+    font-size: 15px; line-height: 1.4; padding: 5px 0; color: #eafff6;
+  }
+  #startCard li b { color: #bef264; font-family: ui-monospace, Menlo, monospace; font-size: 13px; flex: 0 0 auto; }
+  #startBtn {
+    width: 100%; min-height: 56px; border: 0; border-radius: 16px;
+    background: #a3e635; color: #14240a; font-size: 19px; font-weight: 800;
+  }
+  #startBtn:disabled { opacity: .6; }
+  .fine { font-size: 12.5px; color: #7fb5ab; text-align: center; margin-top: 10px; }
+
+  @media (min-height: 760px) { #reticle { top: 48%; } }
+  @media (prefers-reduced-motion: reduce) { #arrow { transition: none; } }
+</style>
+</head>
+<body>
+
+<video id="cam" autoplay playsinline muted></video>
+<div id="grid"></div>
+<div id="vignette"></div>
+
+<!-- Arriba: siguiente giro + destino -->
+<div class="hud" id="topHud">
+  <div class="panel" id="routePanel">
+    <div class="route-row">
+      <div id="arrowWrap" aria-hidden="true">
+        <svg id="arrow" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2 L19 20 L12 15.5 L5 20 Z" fill="#a3e635"/>
+        </svg>
+      </div>
+      <div>
+        <div id="nextDist">—</div>
+        <div id="nextText">Escribe un destino y camina</div>
+        <div id="routeMeta">La flecha te dice para dónde girar.</div>
+      </div>
+      <button id="stopBtn" type="button">Salir</button>
+    </div>
+    <form id="destForm">
+      <input id="destInput" type="text" enterkeyhint="go" autocomplete="off"
+             placeholder="¿A dónde vas? Ej. Palacio Municipal de Tecámac" aria-label="Destino" />
+      <button id="goBtn" type="submit">Ir</button>
+    </form>
+    <div id="status" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<!-- Centro: mira + distancia estimada -->
+<div id="reticle" aria-hidden="true">
+  <svg viewBox="0 0 100 100" fill="none" stroke="#5eead4" stroke-width="2">
+    <circle cx="50" cy="50" r="26" stroke-opacity=".85"/>
+    <circle cx="50" cy="50" r="2.5" fill="#bef264" stroke="none"/>
+    <path d="M50 4 V30 M50 70 V96 M4 50 H30 M70 50 H96" stroke-linecap="round"/>
+  </svg>
+  <br />
+  <span id="distPill">
+    <span id="distVal">— m</span>
+    <span id="distNote">apunta al suelo para medir</span>
+  </span>
+</div>
+
+<!-- Abajo: lugar cercano -->
+<div class="hud" id="bottomHud">
+  <div class="panel" id="placePanel">
+    <div class="place-label"><span>CERCA DE TI</span><span id="placeDist"></span></div>
+    <div id="placeTitle">Esperando tu ubicación…</div>
+    <div id="placeText">Cuando el GPS te encuentre, aquí aparece el lugar conocido más cercano.</div>
+    <a id="placeLink" href="#" target="_blank" rel="noopener">Leer en Wikipedia</a>
+  </div>
+</div>
+
+<!-- Inicio -->
+<div id="startOverlay">
+  <div class="panel" id="startCard">
+    <h1>Tu iPhone como lentes AR</h1>
+    <p>Apunta con la cámara y la pantalla te pone la información encima de lo que ves, como en los lentes que quieres crear.</p>
+    <ul>
+      <li><b>↑</b><span><strong>Ruta a pie:</strong> flecha y metros del siguiente giro, sin abrir mapas.</span></li>
+      <li><b>◎</b><span><strong>Distancia:</strong> apunta al suelo y estima qué tan lejos está ese punto.</span></li>
+      <li><b>i</b><span><strong>Lugares:</strong> te dice qué sitio conocido tienes cerca.</span></li>
+    </ul>
+    <button id="startBtn" type="button">Iniciar</button>
+    <div class="fine">Te va a pedir cámara, ubicación y orientación. No se guarda nada.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var cam = $("cam"), statusEl = $("status"), arrow = $("arrow");
+  var nextDist = $("nextDist"), nextText = $("nextText"), routeMeta = $("routeMeta");
+  var distVal = $("distVal"), distNote = $("distNote");
+  var placeTitle = $("placeTitle"), placeText = $("placeText"),
+      placeDist = $("placeDist"), placeLink = $("placeLink");
+
+  var EYE_HEIGHT = 1.6; // metros, altura de los ojos al sostener el teléfono
+  var pos = null;          // {lat, lon}
+  var heading = null;      // grados, 0 = norte
+  var beta = null;         // inclinación del teléfono
+  var steps = null, stepIdx = 0, destName = "";
+  var pendingDest = "";
+  var watchId = null, stream = null, started = false, gpsTimer = null;
+  var lastWikiPos = null, wikiBusy = false;
+  var statusTimer = null;
+
+  function say(msg, sticky) {
+    statusEl.textContent = msg || "";
+    if (statusTimer) { clearTimeout(statusTimer); statusTimer = null; }
+    if (msg && !sticky) {
+      statusTimer = setTimeout(function () { statusEl.textContent = ""; }, 7000);
+    }
+  }
+
+  function toRad(d) { return d * Math.PI / 180; }
+  function haversine(a, b) {
+    var R = 6371000, dLat = toRad(b.lat - a.lat), dLon = toRad(b.lon - a.lon);
+    var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.sqrt(s));
+  }
+  function bearing(a, b) {
+    var y = Math.sin(toRad(b.lon - a.lon)) * Math.cos(toRad(b.lat));
+    var x = Math.cos(toRad(a.lat)) * Math.sin(toRad(b.lat)) -
+      Math.sin(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(toRad(b.lon - a.lon));
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+  function fmtDist(m) {
+    if (m == null || !isFinite(m)) return "—";
+    if (m < 950) return Math.round(m) + " m";
+    return (m / 1000).toFixed(1).replace(".", ",") + " km";
+  }
+
+  /* ---------- Distancia por inclinación ---------- */
+  function updateDistance() {
+    if (beta == null) {
+      distVal.textContent = "— m";
+      distNote.textContent = "sin sensor de inclinación";
+      return;
+    }
+    var down = 90 - beta; // grados que la cámara apunta hacia el suelo
+    if (down < 3) {
+      distVal.textContent = "muy lejos";
+      distNote.textContent = "apunta un poco al suelo";
+      return;
+    }
+    if (down > 86) {
+      distVal.textContent = "≈ 0 m";
+      distNote.textContent = "a tus pies";
+      return;
+    }
+    var d = EYE_HEIGHT / Math.tan(toRad(down));
+    distVal.textContent = d > 60 ? "≈ +60 m" : "≈ " + (d < 10 ? d.toFixed(1).replace(".", ",") : Math.round(d)) + " m";
+    distNote.textContent = "estimado · ojos a 1,6 m";
+  }
+
+  /* ---------- Ruta ---------- */
+  function maneuverText(step) {
+    var m = step.maneuver || {}, mod = m.modifier || "", name = step.name || "";
+    var t;
+    if (m.type === "arrive") t = "Llegaste a tu destino";
+    else if (m.type === "depart") t = "Empieza a caminar";
+    else if (m.type === "roundabout" || m.type === "rotary") t = "Entra a la rotonda";
+    else if (mod === "left") t = "Gira a la izquierda";
+    else if (mod === "right") t = "Gira a la derecha";
+    else if (mod === "slight left") t = "Sigue ligeramente a la izquierda";
+    else if (mod === "slight right") t = "Sigue ligeramente a la derecha";
+    else if (mod === "sharp left") t = "Gira fuerte a la izquierda";
+    else if (mod === "sharp right") t = "Gira fuerte a la derecha";
+    else if (mod === "uturn") t = "Da la vuelta";
+    else t = "Sigue derecho";
+    if (name && m.type !== "arrive") t += " por " + name;
+    return t;
+  }
+
+  function updateRoute() {
+    if (!steps || !pos) return;
+    // Avanza de paso cuando ya llegaste a ese giro
+    while (stepIdx < steps.length - 1) {
+      var loc = steps[stepIdx].maneuver.location;
+      if (haversine(pos, { lat: loc[1], lon: loc[0] }) < 18) stepIdx++;
+      else break;
+    }
+    var step = steps[stepIdx];
+    var target = { lat: step.maneuver.location[1], lon: step.maneuver.location[0] };
+    var d = haversine(pos, target);
+    if (step.maneuver.type === "arrive" && d < 25) {
+      nextDist.textContent = "¡Ya!";
+      nextText.textContent = "Llegaste a " + destName;
+      arrow.style.transform = "rotate(0deg)";
+      return;
+    }
+    nextDist.textContent = fmtDist(d);
+    nextText.textContent = maneuverText(step);
+    var rel = bearing(pos, target) - (heading == null ? 0 : heading);
+    arrow.style.transform = "rotate(" + rel + "deg)";
+  }
+
+  function routeTo(dest) {
+    var url = "https://routing.openstreetmap.de/routed-foot/route/v1/driving/" +
+      pos.lon + "," + pos.lat + ";" + dest.lon + "," + dest.lat +
+      "?overview=false&steps=true";
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("route");
+      return r.json();
+    }).then(function (data) {
+      if (!data.routes || !data.routes.length) throw new Error("route");
+      var route = data.routes[0];
+      steps = route.legs[0].steps;
+      stepIdx = 0;
+      destName = dest.name;
+      var mins = Math.max(1, Math.round(route.duration / 60));
+      routeMeta.textContent = "A pie hasta " + destName + ": " +
+        fmtDist(route.distance) + " · unos " + mins + " min";
+      say("");
+      updateRoute();
+    });
+  }
+
+  function searchDestination(q) {
+    if (!pos) {
+      pendingDest = q;
+      say("Busco «" + q + "» en cuanto el GPS te encuentre.", true);
+      requestPosition(); // reintenta pedir la ubicación por si el GPS se quedó dormido
+      return;
+    }
+    var goBtn = $("goBtn");
+    goBtn.disabled = true;
+    say("Buscando «" + q + "»…", true);
+    var viewbox = (pos.lon - 0.6) + "," + (pos.lat + 0.6) + "," +
+                  (pos.lon + 0.6) + "," + (pos.lat - 0.6);
+    var url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1" +
+      "&accept-language=es&viewbox=" + viewbox + "&q=" + encodeURIComponent(q);
+    fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("geo");
+      return r.json();
+    }).then(function (results) {
+      if (!results.length) {
+        say("No encontré «" + q + "». Prueba con el nombre completo o la colonia.");
+        return null;
+      }
+      var r0 = results[0];
+      var name = (r0.display_name || q).split(",").slice(0, 2).join(",");
+      say("Calculando la ruta a pie…", true);
+      return routeTo({ lat: parseFloat(r0.lat), lon: parseFloat(r0.lon), name: name });
+    }).catch(function () {
+      say("No se pudo calcular la ruta. Revisa tu internet e inténtalo otra vez.");
+    }).then(function () { goBtn.disabled = false; });
+  }
+
+  /* ---------- Lugar cercano (Wikipedia) ---------- */
+  function updatePlace() {
+    if (!pos || wikiBusy) return;
+    if (lastWikiPos && haversine(pos, lastWikiPos) < 120) return;
+    wikiBusy = true;
+    lastWikiPos = { lat: pos.lat, lon: pos.lon };
+    var url = "https://es.wikipedia.org/w/api.php?action=query&list=geosearch" +
+      "&gscoord=" + pos.lat + "|" + pos.lon +
+      "&gsradius=10000&gslimit=1&format=json&origin=*";
+    fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+      var hits = data && data.query && data.query.geosearch;
+      if (!hits || !hits.length) {
+        placeTitle.textContent = "Nada conocido por aquí";
+        placeText.textContent = "No hay lugares de Wikipedia a menos de 10 km.";
+        placeDist.textContent = "";
+        placeLink.style.display = "none";
+        return null;
+      }
+      var hit = hits[0];
+      placeTitle.textContent = hit.title;
+      placeDist.textContent = "a " + fmtDist(hit.dist);
+      placeText.textContent = "Cargando…";
+      var url2 = "https://es.wikipedia.org/w/api.php?action=query&prop=extracts|info" +
+        "&exintro=1&explaintext=1&exsentences=3&inprop=url&pageids=" + hit.pageid +
+        "&format=json&origin=*";
+      return fetch(url2).then(function (r) { return r.json(); }).then(function (d2) {
+        var page = d2 && d2.query && d2.query.pages && d2.query.pages[hit.pageid];
+        if (page) {
+          placeText.textContent = page.extract || "";
+          if (page.fullurl) {
+            placeLink.href = page.fullurl;
+            placeLink.style.display = "inline-block";
+          }
+        }
+      });
+    }).catch(function () {
+      placeText.textContent = "No se pudo cargar el lugar cercano. Revisa tu internet.";
+    }).then(function () { wikiBusy = false; });
+  }
+
+  /* ---------- Sensores ---------- */
+  function onOrientation(e) {
+    if (typeof e.webkitCompassHeading === "number") heading = e.webkitCompassHeading;
+    else if (typeof e.alpha === "number") heading = (360 - e.alpha) % 360;
+    if (typeof e.beta === "number") beta = e.beta;
+    updateDistance();
+    updateRoute();
+  }
+
+  var GPS_HELP = "Sal a cielo abierto unos segundos y revisa Ajustes › Privacidad y seguridad › Localización: servicios activados y Muse (o Safari) en «Al usar la app», con ubicación precisa.";
+
+  function onPosition(p) {
+    var first = !pos;
+    pos = { lat: p.coords.latitude, lon: p.coords.longitude };
+    if (gpsTimer) { clearTimeout(gpsTimer); gpsTimer = null; }
+    if (pendingDest) {
+      // Busca solo el destino ya escrito, sin que toque Ir otra vez
+      var q = pendingDest; pendingDest = "";
+      searchDestination(q);
+    } else if (first) {
+      var written = $("destInput").value.trim();
+      if (written && !steps) searchDestination(written);
+      else say("Ubicación encontrada.");
+    }
+    updateRoute();
+    updatePlace();
+  }
+
+  function onPositionError(err) {
+    if (pos) return; // ya hay posición: el error es de un intento extra, no importa
+    if (err.code === 1) say("Sin permiso de ubicación no hay ruta ni lugares. " + GPS_HELP, true);
+    else if (err.code === 2) say("El GPS no te encuentra todavía. " + GPS_HELP, true);
+    else say("El GPS está tardando. " + GPS_HELP, true);
+    placeTitle.textContent = "Sin ubicación";
+    placeText.textContent = "Activa la ubicación para ver qué lugar tienes cerca.";
+  }
+
+  // Pide la posición de una vez, sin esperar solo al watchPosition:
+  // primero una rápida (wifi/celular, sirve bajo techo) y luego la precisa.
+  function requestPosition() {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(onPosition, function () {}, {
+      enableHighAccuracy: false, maximumAge: 60000, timeout: 10000
+    });
+    navigator.geolocation.getCurrentPosition(onPosition, onPositionError, {
+      enableHighAccuracy: true, maximumAge: 0, timeout: 15000
+    });
+  }
+
+  function startGeolocation() {
+    if (!navigator.geolocation) {
+      say("Este navegador no tiene GPS.", true);
+      return;
+    }
+    if (!pos) say("Buscando tu ubicación…", true);
+    requestPosition();
+    if (watchId == null) {
+      watchId = navigator.geolocation.watchPosition(onPosition, onPositionError, {
+        enableHighAccuracy: true, maximumAge: 3000, timeout: 15000
+      });
+    }
+    // Si en 15 segundos no hay posición, avisa qué revisar en vez de quedarse esperando
+    if (gpsTimer) clearTimeout(gpsTimer);
+    gpsTimer = setTimeout(function () {
+      gpsTimer = null;
+      if (pos) return;
+      say("El GPS no te encuentra. " + GPS_HELP, true);
+      placeTitle.textContent = "Sin ubicación todavía";
+      placeText.textContent = GPS_HELP;
+      requestPosition();
+    }, 15000);
+  }
+
+  /* ---------- Iniciar / salir ---------- */
+  function start() {
+    if (started) return;
+    var btn = $("startBtn");
+    btn.disabled = true;
+    btn.textContent = "Pidiendo permisos…";
+
+    // Orientación: en iPhone se pide dentro del toque del botón
+    var orientPromise = Promise.resolve();
+    if (typeof DeviceOrientationEvent !== "undefined" &&
+        typeof DeviceOrientationEvent.requestPermission === "function") {
+      orientPromise = DeviceOrientationEvent.requestPermission().catch(function () { return "denied"; });
+    }
+
+    orientPromise.then(function (perm) {
+      if (perm === "granted" || perm === undefined ||
+          typeof DeviceOrientationEvent === "undefined" ||
+          typeof DeviceOrientationEvent.requestPermission !== "function") {
+        window.addEventListener("deviceorientation", onOrientation);
+      } else {
+        say("Sin permiso de orientación: la flecha no gira contigo y no mido distancia.", true);
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        say("Este navegador no deja usar la cámara. Ábrelo en Safari.", true);
+        return null;
+      }
+      return navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } }, audio: false
+      }).then(function (s) {
+        stream = s;
+        cam.srcObject = s;
+      }).catch(function () {
+        say("Sin permiso de cámara se ve el fondo, pero la ruta y los lugares sí funcionan. Actívala en Ajustes › Safari › Cámara.", true);
+      });
+    }).then(function () {
+      started = true;
+      $("startOverlay").style.display = "none";
+      $("stopBtn").style.display = "block";
+      startGeolocation();
+    });
+  }
+
+  function stop() {
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    cam.srcObject = null;
+    if (watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+    if (gpsTimer) { clearTimeout(gpsTimer); gpsTimer = null; }
+    window.removeEventListener("deviceorientation", onOrientation);
+    started = false;
+    $("stopBtn").style.display = "none";
+    var btn = $("startBtn");
+    btn.disabled = false;
+    btn.textContent = "Iniciar";
+    $("startOverlay").style.display = "flex";
+  }
+
+  $("startBtn").addEventListener("click", start);
+  $("stopBtn").addEventListener("click", stop);
+  $("destForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var q = $("destInput").value.trim();
+    if (!q) { say("Escribe primero a dónde quieres ir."); return; }
+    if (!started) { pendingDest = q; say("Toca Iniciar y busco «" + q + "».", true); return; }
+    searchDestination(q);
+  });
+
+  updateDistance();
+})();
+</script>
+</body>
+</html>
