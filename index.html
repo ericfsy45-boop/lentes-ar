@@ -62,9 +62,25 @@
     filter: drop-shadow(0 2px 6px rgba(0,0,0,.7)); }
   #turnRow { display: flex; align-items: center; justify-content: center; gap: 8px; }
   #turnArrow { width: 62px; height: 84px; overflow: visible;
-    filter: drop-shadow(0 2px 8px rgba(0,0,0,.75)); }
+    filter: drop-shadow(0 2px 8px rgba(0,0,0,.75));
+    animation: arrowBob 1.5s ease-in-out infinite; }
   #turnArrow path { fill: none; stroke: #f5c518; stroke-width: 13;
     stroke-linecap: round; stroke-linejoin: round; }
+  /* Luz que corre por la flecha hacia la punta, como guía de movimiento */
+  #turnFlow { stroke: #fff7cc; stroke-width: 5; opacity: .95;
+    stroke-dasharray: 16 96;
+    animation: arrowFlow 1.5s linear infinite; }
+  @keyframes arrowFlow {
+    from { stroke-dashoffset: 0; }
+    to { stroke-dashoffset: -112; }
+  }
+  @keyframes arrowBob {
+    0%, 100% { transform: translateY(0);
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,.75)); }
+    50% { transform: translateY(-4px);
+      filter: drop-shadow(0 0 10px rgba(245,197,24,.85))
+              drop-shadow(0 2px 8px rgba(0,0,0,.75)); }
+  }
   #nextDist { font-size: 40px; font-weight: 800; line-height: 1; text-align: left; }
   #nextUnit { font-size: 16px; font-weight: 700; color: #bae6fd; text-align: left; }
   #clock { font-size: 25px; font-weight: 700; color: #bae6fd; margin-top: 4px; line-height: 1; }
@@ -165,6 +181,8 @@
   @media (prefers-reduced-motion: reduce) {
     #compassNeedle { transition: none; }
     #micBtn.listening { animation: none; }
+    #turnArrow { animation: none; }
+    #turnFlow { animation: none; opacity: 0; }
   }
 </style>
 </head>
@@ -207,6 +225,7 @@
     <div id="turnRow">
       <svg id="turnArrow" viewBox="0 0 62 84" aria-hidden="true">
         <path id="turnPath" d="M31 78 L31 16 M14 34 L31 12 L48 34"/>
+        <path id="turnFlow" d="M31 78 L31 16 M14 34 L31 12 L48 34"/>
       </svg>
       <div>
         <div id="nextDist">—</div>
@@ -262,7 +281,7 @@
   var cam = $("cam"), statusEl = $("status");
   var nextDist = $("nextDist"), nextUnit = $("nextUnit"),
       nextText = $("nextText"), routeMeta = $("routeMeta");
-  var turnPath = $("turnPath"), measure = $("measure");
+  var turnPath = $("turnPath"), turnFlow = $("turnFlow"), measure = $("measure");
   var placeTitle = $("placeTitle"), placeText = $("placeText"),
       placeDist = $("placeDist"), placeLink = $("placeLink");
   var speedVal = $("speedVal"), micBtn = $("micBtn"), speakBtn = $("speakBtn");
@@ -385,6 +404,10 @@
     uturn: "M20 78 L20 34 Q20 14 36 14 Q50 14 50 32 L50 44 M36 30 L50 48 L64 30",
     arrive: "M31 78 L31 30 M16 44 L31 26 L46 44"
   };
+  function setArrow(shape) {
+    turnPath.setAttribute("d", ARROWS[shape]);
+    turnFlow.setAttribute("d", ARROWS[shape]);
+  }
   function maneuver(step) {
     var m = step.maneuver || {}, mod = m.modifier || "", name = step.name || "";
     var t, shape;
@@ -422,7 +445,7 @@
       setNextDist(0);
       nextText.textContent = "Llegaste a " + destName;
       routeMeta.textContent = "";
-      turnPath.setAttribute("d", ARROWS.arrive);
+      setArrow("arrive");
       setRemain(0, 0);
       nextInfo = null;
       if (!arrivedSpoken) { arrivedSpoken = true; speak("Llegaste a " + destName + "."); }
@@ -431,7 +454,7 @@
     var man = maneuver(step);
     setNextDist(d);
     nextText.textContent = man.text;
-    turnPath.setAttribute("d", ARROWS[man.shape]);
+    setArrow(man.shape);
     setRemain(Math.max(1, Math.round(remainS / 60)), remainM);
     routeMeta.textContent = "hasta " + destName;
     nextInfo = { text: man.text, dist: d };
